@@ -42,16 +42,16 @@ func TestBuildRouterRoutes(t *testing.T) {
 		{"POST", "/logout"},
 		{"GET", "/"},                        // protected -> redirect to /login
 		{"GET", "/person"},                  // protected
-		{"POST", "/person/create"},          // protected
-		{"GET", "/person/edit"},             // protected
-		{"POST", "/person/edit"},            // protected
-		{"POST", "/person/delete"},          // protected
+		{"GET", "/person/edit"},             // protected page
+		{"POST", "/api/persons"},            // protected
+		{"PUT", "/api/persons/1"},           // protected
+		{"DELETE", "/api/persons/1"},        // protected
 		{"GET", "/settings"},                // protected
 		{"GET", "/settings/password"},       // protected
 		{"POST", "/settings/password"},      // protected
-		{"POST", "/record/create"},          // protected
-		{"POST", "/record/edit"},            // protected
-		{"POST", "/record/delete"},          // protected
+		{"POST", "/api/records"},            // protected
+		{"PUT", "/api/records/1"},           // protected
+		{"DELETE", "/api/records/1"},        // protected
 		{"GET", "/api/records"},             // protected
 		{"GET", "/export"},                  // protected
 		{"GET", "/export/download"},         // protected

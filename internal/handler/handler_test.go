@@ -481,99 +481,28 @@ func TestPersonList(t *testing.T) {
 	}
 }
 
-func TestPersonCreate(t *testing.T) {
-	// non-POST
-	rr := do(PersonCreate, authedReq(t, "GET", "/person/create", nil))
-	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/person" {
-		t.Errorf("GET should redirect to /person")
-	}
-	// empty name
-	req := authedReq(t, "POST", "/person/create", formBody(map[string]string{"name": ""}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(PersonCreate, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("empty name should redirect")
-	}
-	// success
+func TestPersonEditPage(t *testing.T) {
 	uid, c := authedUser(t)
-	req = reqWithCookie("POST", "/person/create", formBody(map[string]string{"name": "新对象", "cycle_length": "30", "period_length": "6"}), c)
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(PersonCreate, req)
-	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/" {
-		t.Errorf("success code=%d loc=%q, want 303 /", rr.Code, rr.Header().Get("Location"))
-	}
-	// verify record created
-	persons, _ := db.GetPersonsByUser(uid)
-	if len(persons) != 1 {
-		t.Errorf("person not created, got %d", len(persons))
-	}
-}
-
-func TestPersonEdit(t *testing.T) {
-	uid, _ := authedUser(t)
 	p, _ := db.CreatePerson(uid, "edit-p", 28, 5)
 
-	// GET with invalid id
-	rr := do(PersonEdit, authedReq(t, "GET", "/person/edit?id=abc", nil))
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("invalid id GET should redirect")
+	// 非法 id / 不存在 / 别人的记录都回列表
+	if rr := do(PersonEdit, reqWithCookie("GET", "/person/edit?id=abc", nil, c)); rr.Code != http.StatusSeeOther {
+		t.Errorf("invalid id should redirect")
 	}
-	// GET with non-existent person
-	rr = do(PersonEdit, authedReq(t, "GET", "/person/edit?id=999999999", nil))
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("missing person GET should redirect")
+	if rr := do(PersonEdit, reqWithCookie("GET", "/person/edit?id=999999999", nil, c)); rr.Code != http.StatusSeeOther {
+		t.Errorf("missing person should redirect")
 	}
-	// GET valid
-	rr = do(PersonEdit, authedReq(t, "GET", "/person/edit?id="+itoa(p.ID), nil))
+	_, other := authedUser(t)
+	if rr := do(PersonEdit, reqWithCookie("GET", "/person/edit?id="+itoa(p.ID), nil, other)); rr.Code != http.StatusSeeOther {
+		t.Errorf("foreign person should redirect")
+	}
+	// 本人记录正常渲染
+	rr := do(PersonEdit, reqWithCookie("GET", "/person/edit?id="+itoa(p.ID), nil, c))
 	if rr.Code != http.StatusOK {
 		t.Errorf("valid GET code = %d, want 200", rr.Code)
 	}
-	// POST invalid id
-	req := authedReq(t, "POST", "/person/edit?id=abc", formBody(map[string]string{"name": "x"}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(PersonEdit, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("POST invalid id should redirect")
-	}
-	// POST empty name (no update)
-	req = authedReq(t, "POST", "/person/edit?id="+itoa(p.ID), formBody(map[string]string{"name": ""}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(PersonEdit, req)
-	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/" {
-		t.Errorf("POST empty name code=%d loc=%q", rr.Code, rr.Header().Get("Location"))
-	}
-	// POST valid update
-	req = authedReq(t, "POST", "/person/edit?id="+itoa(p.ID), formBody(map[string]string{"name": "改名", "cycle_length": "31", "period_length": "7"}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(PersonEdit, req)
-	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/" {
-		t.Errorf("POST valid code=%d loc=%q", rr.Code, rr.Header().Get("Location"))
-	}
-	updated, _ := db.GetPerson(p.ID)
-	if updated.Name != "改名" || updated.CycleLength != 31 {
-		t.Errorf("person not updated: %+v", updated)
-	}
-}
-
-func TestPersonDelete(t *testing.T) {
-	uid, _ := authedUser(t)
-	p, _ := db.CreatePerson(uid, "del-p", 28, 5)
-	// invalid id -> redirect, no delete
-	req := authedReq(t, "POST", "/person/delete", formBody(map[string]string{"id": "abc"}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr := do(PersonDelete, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("invalid id should redirect")
-	}
-	// valid delete
-	req = authedReq(t, "POST", "/person/delete", formBody(map[string]string{"id": itoa(p.ID)}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(PersonDelete, req)
-	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/" {
-		t.Errorf("delete code=%d loc=%q", rr.Code, rr.Header().Get("Location"))
-	}
-	if _, err := db.GetPerson(p.ID); err == nil {
-		t.Error("person should be deleted")
+	if !strings.Contains(rr.Body.String(), `id="person-edit-form"`) {
+		t.Error("编辑页应包含 JSON 表单")
 	}
 }
 
@@ -606,89 +535,6 @@ func TestRecordAPI(t *testing.T) {
 	ed := out.Records[0]["effective_end_date"]
 	if ed != "2024-03-05" {
 		t.Errorf("effective_end_date = %v, want 2024-03-05", ed)
-	}
-}
-
-func TestRecordCreate(t *testing.T) {
-	// non-POST -> 405
-	rr := do(RecordCreate, authedReq(t, "GET", "/record/create", nil))
-	if rr.Code != http.StatusMethodNotAllowed {
-		t.Errorf("GET code = %d, want 405", rr.Code)
-	}
-	// missing fields -> redirect to referer
-	req := authedReq(t, "POST", "/record/create", formBody(map[string]string{"person_id": "0", "start_date": ""}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(RecordCreate, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("missing fields should redirect")
-	}
-	// success
-	uid, _ := authedUser(t)
-	p, _ := db.CreatePerson(uid, "rc-p", 28, 5)
-	req = authedReq(t, "POST", "/record/create", formBody(map[string]string{"person_id": itoa(p.ID), "start_date": "2024-04-01", "note": "hi"}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(RecordCreate, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("success code = %d, want 303", rr.Code)
-	}
-	recs, _ := db.GetRecordsByPerson(p.ID)
-	if len(recs) != 1 {
-		t.Errorf("record not created, got %d", len(recs))
-	}
-}
-
-func TestRecordEdit(t *testing.T) {
-	// non-POST -> 405
-	rr := do(RecordEdit, authedReq(t, "GET", "/record/edit", nil))
-	if rr.Code != http.StatusMethodNotAllowed {
-		t.Errorf("GET code = %d, want 405", rr.Code)
-	}
-	// missing id -> redirect
-	req := authedReq(t, "POST", "/record/edit", formBody(map[string]string{"id": "0", "start_date": ""}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(RecordEdit, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("missing id should redirect")
-	}
-	// success
-	uid, _ := authedUser(t)
-	p, _ := db.CreatePerson(uid, "re-p", 28, 5)
-	rec, _ := db.CreateRecord(p.ID, "2024-05-01", nil, "old")
-	req = authedReq(t, "POST", "/record/edit", formBody(map[string]string{"id": itoa(rec.ID), "start_date": "2024-05-02", "note": "new"}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(RecordEdit, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("success code = %d, want 303", rr.Code)
-	}
-	got, _ := db.GetRecordsByPerson(p.ID)
-	if got[0].StartDate != "2024-05-02" {
-		t.Errorf("record not edited: %+v", got[0])
-	}
-}
-
-func TestRecordDelete(t *testing.T) {
-	uid, _ := authedUser(t)
-	p, _ := db.CreatePerson(uid, "rd-p", 28, 5)
-	rec, _ := db.CreateRecord(p.ID, "2024-06-01", nil, "x")
-	// id 0 -> no delete, redirect
-	req := authedReq(t, "POST", "/record/delete", formBody(map[string]string{"id": "0"}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr := do(RecordDelete, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("id 0 should redirect")
-	}
-	if recs, _ := db.GetRecordsByPerson(p.ID); len(recs) != 1 {
-		t.Errorf("record should still exist, got %d", len(recs))
-	}
-	// valid delete
-	req = authedReq(t, "POST", "/record/delete", formBody(map[string]string{"id": itoa(rec.ID)}))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	rr = do(RecordDelete, req)
-	if rr.Code != http.StatusSeeOther {
-		t.Errorf("delete code = %d, want 303", rr.Code)
-	}
-	if recs, _ := db.GetRecordsByPerson(p.ID); len(recs) != 0 {
-		t.Errorf("record should be deleted, got %d", len(recs))
 	}
 }
 
