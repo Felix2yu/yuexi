@@ -364,6 +364,11 @@ func DeleteRecord(id int64) error {
 	return err
 }
 
+// GetRecord 读取单条经期记录（供 JSON API 做归属校验与回读）。
+func GetRecord(id int64) (*Record, error) {
+	return getRecord(id)
+}
+
 func getRecord(id int64) (*Record, error) {
 	var r Record
 	var endDate sql.NullString

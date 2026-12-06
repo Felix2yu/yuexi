@@ -35,21 +35,22 @@ func buildRouter() *chi.Mux {
 
 		r.Get("/", handler.Home)
 		r.Get("/person", handler.PersonList)
-		r.Post("/person/create", handler.PersonCreate)
 		r.Get("/person/edit", handler.PersonEdit)
-		r.Post("/person/edit", handler.PersonEdit)
-		r.Post("/person/delete", handler.PersonDelete)
 
 		r.Get("/settings", handler.Settings)
 
 		r.Get("/settings/password", handler.PasswordPage)
 		r.Post("/settings/password", handler.PasswordPost)
 
-		r.Post("/record/create", handler.RecordCreate)
-		r.Post("/record/edit", handler.RecordEdit)
-		r.Post("/record/delete", handler.RecordDelete)
-
 		r.Get("/api/records", handler.RecordAPI)
+		r.Post("/api/records", handler.RecordCreateAPI)
+		r.Put("/api/records/{id}", handler.RecordWriteAPI)
+		r.Delete("/api/records/{id}", handler.RecordWriteAPI)
+
+		// JSON 写接口：原生客户端使用，避免表单 + 303。
+		r.Post("/api/persons", handler.PersonCreateAPI)
+		r.Put("/api/persons/{id}", handler.PersonWriteAPI)
+		r.Delete("/api/persons/{id}", handler.PersonWriteAPI)
 
 		r.Get("/export", handler.ExportPage)
 		r.Get("/export/download", handler.ExportDownload)

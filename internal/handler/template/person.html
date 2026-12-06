@@ -7,7 +7,7 @@
 
     <div class="glass-card rounded-2xl shadow-soft p-6 mb-5 animate-fade-in-up animate-delay-100">
         <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4 font-serif-cn">添加人员</h2>
-        <form action="/person/create" method="POST" class="space-y-4">
+        <form id="person-create-form" class="space-y-4">
             <div>
                 <label class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">姓名</label>
                 <input type="text" name="name" required class="w-full border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-ink-800/70 text-gray-800 dark:text-gray-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-rose-500 focus:border-transparent outline-none transition-all input-elegant backdrop-blur-sm" placeholder="请输入姓名">
@@ -45,10 +45,7 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <a href="/person/edit?id={{.ID}}" class="text-rose-500 dark:text-rose-400 hover:text-rose-600 dark:hover:text-rose-300 text-sm font-medium transition-colors">编辑</a>
-                    <form action="/person/delete" method="POST" class="inline" onsubmit="return confirm('确定删除 {{.Name}}？所有相关记录也将被删除。')">
-                        <input type="hidden" name="id" value="{{.ID}}">
-                        <button type="submit" class="text-gray-400 hover:text-rose-500 text-sm font-medium transition-colors">删除</button>
-                    </form>
+                    <button type="button" class="person-delete text-gray-400 hover:text-rose-500 text-sm font-medium transition-colors" data-id="{{.ID}}" data-name="{{.Name}}">删除</button>
                 </div>
             </div>
             {{end}}
@@ -65,4 +62,38 @@
         </a>
     </div>
 </div>
+<script>
+(function () {
+    const form = document.getElementById('person-create-form');
+    if (form) {
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const body = {
+                name: (fd.get('name') || '').trim(),
+                cycle_length: Number(fd.get('cycle_length')) || 28,
+                period_length: Number(fd.get('period_length')) || 5
+            };
+            const res = await fetch('/api/persons', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (res.ok) { location.reload(); return; }
+            const err = await res.json().catch(() => ({}));
+            alert(err.error || '添加人员失败');
+        });
+    }
+    document.querySelectorAll('.person-delete').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const name = btn.dataset.name || '该人员';
+            if (!confirm('确定删除 ' + name + '？所有相关记录也将被删除。')) return;
+            const res = await fetch('/api/persons/' + btn.dataset.id, { method: 'DELETE' });
+            if (res.ok) { location.reload(); return; }
+            const err = await res.json().catch(() => ({}));
+            alert(err.error || '删除失败');
+        });
+    });
+})();
+</script>
 {{end}}

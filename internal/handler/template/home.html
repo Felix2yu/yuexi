@@ -358,33 +358,37 @@ function calendar() {
 
         async createRecord() {
             if (!this.selectedDay) return;
-            const formData = new URLSearchParams();
-            formData.append('start_date', this.selectedDay.fullDate);
-            formData.append('person_id', this.selectedPersonId);
-            if (this.newNote) formData.append('note', this.newNote);
             try {
-                await fetch('/record/create', {
+                const res = await fetch('/api/records', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: formData.toString()
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        person_id: Number(this.selectedPersonId),
+                        start_date: this.selectedDay.fullDate,
+                        note: this.newNote || ''
+                    })
                 });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    alert(err.error || '新增记录失败');
+                    return;
+                }
                 await this.loadData();
                 this.newNote = '';
-            } catch(e) {}
+            } catch(e) { alert('新增记录失败'); }
         },
 
         async deleteRecord(id) {
             if (!confirm('确定删除这条记录？')) return;
-            const formData = new URLSearchParams();
-            formData.append('id', id);
             try {
-                await fetch('/record/delete', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: formData.toString()
-                });
+                const res = await fetch('/api/records/' + id, { method: 'DELETE' });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    alert(err.error || '删除记录失败');
+                    return;
+                }
                 await this.loadData();
-            } catch(e) {}
+            } catch(e) { alert('删除记录失败'); }
         },
 
         get dayRecords() {
