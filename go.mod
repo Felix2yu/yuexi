@@ -5,8 +5,8 @@ go 1.27
 require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/unraid/apprise-go v0.4.1
-	golang.org/x/crypto v0.59.0
-	modernc.org/sqlite v1.63.0
+	golang.org/x/crypto v0.60.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
