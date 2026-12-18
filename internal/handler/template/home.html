@@ -379,7 +379,14 @@ function calendar() {
         },
 
         async deleteRecord(id) {
-            if (!confirm('确定删除这条记录？')) return;
+            const confirmed = await window.confirmDialog({
+                title: '删除记录',
+                message: '确定删除这条记录？',
+                confirmText: '删除',
+                cancelText: '取消',
+                danger: true
+            });
+            if (!confirmed) return;
             try {
                 const res = await fetch('/api/records/' + id, { method: 'DELETE' });
                 if (!res.ok) {

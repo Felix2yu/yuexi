@@ -87,7 +87,14 @@
     document.querySelectorAll('.person-delete').forEach(function (btn) {
         btn.addEventListener('click', async function () {
             const name = btn.dataset.name || '该人员';
-            if (!confirm('确定删除 ' + name + '？所有相关记录也将被删除。')) return;
+            const confirmed = await window.confirmDialog({
+                title: '删除人员',
+                message: '确定删除 ' + name + '？所有相关记录也将被删除。',
+                confirmText: '删除',
+                cancelText: '取消',
+                danger: true
+            });
+            if (!confirmed) return;
             const res = await fetch('/api/persons/' + btn.dataset.id, { method: 'DELETE' });
             if (res.ok) { location.reload(); return; }
             const err = await res.json().catch(() => ({}));
