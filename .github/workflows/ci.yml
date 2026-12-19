@@ -37,5 +37,6 @@ jobs:
     uses: Felix2yu/.github/.github/workflows/reusable-image.yml@v1
     with:
       go-dir: .
+      main-package: ./cmd/yuexi
       binary-name: yuexi
       image-name: ghcr.io/felix2yu/yuexi

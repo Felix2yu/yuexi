@@ -5,7 +5,7 @@
 .PHONY: build dev test lint lint-strict fmt docker clean
 
 BIN  := bin/yuexi
-MAIN := .
+MAIN := ./cmd/yuexi
 
 ## 产出 $(BIN)。前端是 internal/handler 下的 embed 模板与静态资源，无需 Node 构建
 build:

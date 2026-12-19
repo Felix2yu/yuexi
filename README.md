@@ -32,7 +32,7 @@
 
 ```bash
 # 需要 Go 1.27+
-go build -o yuexi .
+go build -o yuexi ./cmd/yuexi
 ./yuexi
 # 默认监听 http://localhost:8080
 ```
@@ -127,12 +127,12 @@ CI 通过 GitHub Actions 在每次 push / PR 自动执行 `go build` → `go vet
 
 ```
 .
-├── main.go                 # 程序入口与路由装配（buildRouter）
+├── cmd/yuexi/              # 进程入口（main.go：路由装配）与 backup 子命令
 ├── internal/
 │   ├── db/                 # 存储层：SQLite 初始化、模型与 CRUD
 │   ├── service/            # 业务逻辑：周期计算、导出导入、通知检查
 │   └── handler/            # HTTP 处理器：页面与 API
-├── Dockerfile              # 多阶段构建（CGO_ENABLED=0）
+├── Dockerfile              # 装配式运行镜像（公共基镜降权，CGO_ENABLED=0 二进制）
 ├── codecov.yml             # Codecov 状态检查配置
 └── .github/workflows/ci.yml
 ```

@@ -11,7 +11,7 @@
 
 ## 目录
 
-- `main.go`、`backup.go`、`version.go`：进程入口与 `backup` 子命令
+- `cmd/yuexi/`：进程入口（`main.go`、`version.go`）与 `backup` 子命令（`backup.go`）
 - `internal/db/`：SQLite 访问与迁移
 - `internal/handler/`：HTTP 处理器与页面 / API
 - `internal/service/`：业务与周期预测逻辑
