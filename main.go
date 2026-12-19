@@ -20,6 +20,8 @@ func buildRouter() *chi.Mux {
 	r.Use(slowRequestLogger)
 	r.Use(middleware.Recoverer)
 
+	// /healthz 是跨仓库统一探活入口（见 .github/docs/api-contract.md），/health 保留为别名。
+	r.Get("/healthz", handler.Health)
 	r.Get("/health", handler.Health)
 
 	// Auth routes (no middleware)
