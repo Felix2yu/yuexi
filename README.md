@@ -52,6 +52,23 @@ docker run -d -p 8080:8080 -v "$(pwd)/data:/app/data" \
 docker exec <容器名> /app/yuexi backup > yuexi-$(date +%F).db
 ```
 
+### 管理员命令
+
+```bash
+# 列出全部用户（ID、用户名、创建时间）
+./yuexi list-users
+
+# 重置指定用户的密码（终端下隐藏输入并二次确认；也可从管道读取一行）
+./yuexi reset-password <用户名>
+printf 'newpassword123\n' | ./yuexi reset-password <用户名>
+
+# Docker 部署：
+docker exec <容器名> /app/yuexi list-users
+docker exec -it <容器名> /app/yuexi reset-password <用户名>
+```
+
+重置成功后会清除该用户的会话记录；若服务正在运行，请重启服务以立即失效已缓存的旧登录状态。
+
 ## 配置
 
 通过环境变量进行配置：

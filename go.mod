@@ -6,6 +6,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/unraid/apprise-go v0.4.3
 	golang.org/x/crypto v0.62.0
+	golang.org/x/term v0.49.0
 	modernc.org/sqlite v1.64.0
 )
 
