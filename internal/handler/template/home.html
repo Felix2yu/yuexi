@@ -112,7 +112,7 @@
         <div class="border-t border-rose-100 dark:border-rose-900/30 pt-4 mb-4">
             <div class="flex flex-wrap items-center gap-2">
                 <div x-show="familyMode">
-                    <select x-model="selectedPersonId" class="border border-gray-200 dark:border-gray-700 bg-white dark:bg-ink-800 text-gray-700 dark:text-gray-200 rounded-xl px-3 py-1.5 text-xs font-medium focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all">
+                    <select x-model="selectedPersonId" @change="loadDailyLog()" class="border border-gray-200 dark:border-gray-700 bg-white dark:bg-ink-800 text-gray-700 dark:text-gray-200 rounded-xl px-3 py-1.5 text-xs font-medium focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all">
                         {{range .Persons}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
                     </select>
                 </div>
@@ -211,12 +211,12 @@ function calendar() {
         },
 
         getColor(pid) { return this.personColors[pid] || '#9ca3af'; },
-        getPersonName(pid) { const p = this.persons.find(x => x.id === pid); return p ? p.name : ''; },
+        getPersonName(pid) { const p = this.persons.find(x => String(x.id) === String(pid)); return p ? p.name : ''; },
 
         togglePerson(pid) {
             const idx = this.activePersons.indexOf(pid);
             if (idx >= 0) this.activePersons.splice(idx, 1);
-            else this.activePersons.push(p);
+            else this.activePersons.push(pid);
             this.loadData();
         },
 
@@ -226,7 +226,7 @@ function calendar() {
                 const data = await resp.json();
                 this.periods = (data.periods || []).filter(p => this.activePersons.includes(p.person_id));
                 this.ovulations = (data.ovulations || []).filter(o => this.activePersons.includes(o.person_id));
-                this.records = (data.records || []).sort((a, b) => b.start_date.localeCompare(a.start_date));
+                this.records = (data.records || []).filter(r => this.activePersons.includes(r.person_id)).sort((a, b) => b.start_date.localeCompare(a.start_date));
                 this.buildCalendar();
             } catch(e) { console.error(e); }
         },
@@ -271,7 +271,12 @@ function calendar() {
         },
 
         selectDay(day, event) {
-            if (!day.inMonth) return;
+            if (!day.inMonth) {
+                const [y, m] = day.fullDate.split('-').map(Number);
+                this.year = y;
+                this.month = m;
+                this.loadData();
+            }
             this.selectedDay = day;
             this.newEndDate = '';
             this.newNote = '';
@@ -319,10 +324,14 @@ function calendar() {
 
         closePopup() { this.showPopup = false; },
 
+        currentPersonId() {
+            return Number(this.selectedPersonId) || (this.persons[0] && this.persons[0].id) || 0;
+        },
+
         async loadDailyLog() {
             if (!this.selectedDay || this.persons.length === 0) return;
             try {
-                const resp = await fetch('/api/daily/?person_id=' + this.persons[0].id);
+                const resp = await fetch('/api/daily/?person_id=' + this.currentPersonId());
                 const logs = await resp.json();
                 const log = logs.find(l => l.date === this.selectedDay.fullDate);
                 this.dailyLog = log ? { flow_level: log.flow_level, symptoms: log.symptoms || '', note: log.note || '', weight: log.weight || null, temperature: log.temperature || null } : { flow_level: null, symptoms: '', note: '', weight: null, temperature: null };
@@ -345,7 +354,7 @@ function calendar() {
             if (!this.selectedDay || this.persons.length === 0) return;
             this.dailyLogSaving = true;
             try {
-                await fetch('/api/daily/?person_id=' + this.persons[0].id, {
+                await fetch('/api/daily/?person_id=' + this.currentPersonId(), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ date: this.selectedDay.fullDate, flow_level: this.dailyLog.flow_level, symptoms: this.dailyLog.symptoms, note: this.dailyLog.note, weight: this.dailyLog.weight, temperature: this.dailyLog.temperature })
